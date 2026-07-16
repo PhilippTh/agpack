@@ -387,6 +387,7 @@ class TestSyncResourceTypeTargetScope:
         deployed_targets = deploy_item_mock.call_args.args[3]
         assert {t.name for t in deployed_targets} == {"claude", "opencode"}
 
+
 class TestValidateTargetScopes:
     """``_validate_target_scopes`` is the single place ``target:`` scopes get resolved — for both ``sync`` and
     ``status``, and now for ``_sync_resource_type`` too (it reuses the returned map instead of re-resolving), so an
