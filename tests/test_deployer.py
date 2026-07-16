@@ -10,7 +10,7 @@ from unittest.mock import patch
 
 import pytest
 
-from agpack.config import DependencySource
+from agpack.dependency_source import DependencySource
 from agpack.deployer import cleanup_deployed_files
 from agpack.deployer import deploy_item
 from agpack.deployer import detect_items

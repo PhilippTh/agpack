@@ -14,7 +14,7 @@ from agpack.cli import _MAX_FETCH_WORKERS
 from agpack.cli import _resolve_entry_targets
 from agpack.cli import _resource_kinds
 from agpack.cli import _sync_resource_type
-from agpack.config import DependencySource
+from agpack.dependency_source import DependencySource
 from agpack.display import create_sync_progress
 from agpack.fetcher import FetchError
 from agpack.fetcher import FetchResult

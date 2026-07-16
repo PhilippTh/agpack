@@ -9,11 +9,11 @@ import pytest
 from agpack.config import AgpackConfig
 from agpack.config import ConfigError
 from agpack.config import DependencyEntry
-from agpack.config import DependencySource
 from agpack.config import GlobalConfig
 from agpack.config import load_config
 from agpack.config import load_global_config
 from agpack.config import merge_configs
+from agpack.dependency_source import DependencySource
 from agpack.patch import Patch
 
 # ---------------------------------------------------------------------------

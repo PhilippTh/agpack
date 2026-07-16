@@ -20,13 +20,13 @@ from rich.table import Table
 
 from agpack import __version__
 from agpack.config import AgpackConfig
-from agpack.config import DependencySource
 from agpack.config import GlobalConfig
 from agpack.config import load_config
 from agpack.config import load_global_config
 from agpack.config import merge_configs
 from agpack.config import resolve_config
 from agpack.config import resolve_global_config_path
+from agpack.dependency_source import DependencySource
 from agpack.deployer import cleanup_deployed_files
 from agpack.deployer import cleanup_orphaned_edits
 from agpack.deployer import deploy_item
