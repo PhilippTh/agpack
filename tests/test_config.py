@@ -402,6 +402,93 @@ dependencies:
         load_config(cfg_path)
 
 
+# ---------------------------------------------------------------------------
+# 4b. `target:` scope on patch and fetch entries
+# ---------------------------------------------------------------------------
+
+
+def test_patch_target_scope_parsed(tmp_path: Path) -> None:
+    cfg_path = _write_config(
+        tmp_path,
+        """\
+targets: [claude, opencode]
+dependencies:
+  mcp:
+    - key: ${bucket}.context7
+      value: {type: stdio, command: npx}
+      target: [claude]
+    - key: ${bucket}.context7
+      value: {type: local, command: [npx]}
+      target: [opencode]
+""",
+    )
+    entries = load_config(cfg_path).dependencies["mcp"]
+    assert entries[0].targets == ("claude",)
+    assert entries[1].targets == ("opencode",)
+
+
+def test_patch_target_scope_defaults_to_none(tmp_path: Path) -> None:
+    cfg_path = _write_config(
+        tmp_path,
+        """\
+targets: [claude]
+dependencies:
+  mcp:
+    - key: mcpServers.fs
+      value: {command: npx}
+""",
+    )
+    assert load_config(cfg_path).dependencies["mcp"][0].targets is None
+
+
+def test_patch_target_scope_must_be_a_list(tmp_path: Path) -> None:
+    cfg_path = _write_config(
+        tmp_path,
+        """\
+targets: [claude]
+dependencies:
+  mcp:
+    - key: mcpServers.fs
+      value: {command: npx}
+      target: claude
+""",
+    )
+    with pytest.raises(ConfigError, match="target: must be a non-empty list"):
+        load_config(cfg_path)
+
+
+def test_patch_target_scope_rejects_empty_list(tmp_path: Path) -> None:
+    cfg_path = _write_config(
+        tmp_path,
+        """\
+targets: [claude]
+dependencies:
+  mcp:
+    - key: mcpServers.fs
+      value: {command: npx}
+      target: []
+""",
+    )
+    with pytest.raises(ConfigError, match="target: must be a non-empty list"):
+        load_config(cfg_path)
+
+
+def test_fetch_target_scope_parsed(tmp_path: Path) -> None:
+    cfg_path = _write_config(
+        tmp_path,
+        """\
+targets: [claude, opencode]
+dependencies:
+  skills:
+    - url: https://github.com/owner/skill-repo
+      target: [claude]
+""",
+    )
+    dep = load_config(cfg_path).dependencies["skills"][0]
+    assert isinstance(dep, DependencySource)
+    assert dep.targets == ("claude",)
+
+
 def test_append_patches_with_distinct_values_allowed(tmp_path: Path) -> None:
     """Two append patches at the same key with different values are distinct list elements — both must survive."""
     cfg_path = _write_config(

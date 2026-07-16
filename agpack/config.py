@@ -48,6 +48,9 @@ class DependencySource:
     urls: list[str]
     path: str | None = None
     ref: str | None = None
+    targets: tuple[str, ...] | None = None
+    """If set, deploy only to targets whose name is in this list. ``None`` means every target that declares this
+    resource type (pre-existing behavior)."""
 
     @property
     def url(self) -> str:
@@ -112,8 +115,27 @@ class GlobalConfig:
 # ---------------------------------------------------------------------------
 
 
+def _parse_target_scope(raw: dict[str, Any], context: str) -> tuple[str, ...] | None:
+    """Parse the optional ``target:`` field shared by fetch and patch entries.
+
+    A list of target names this entry is scoped to; ``None`` (the field absent) means "every target that owns this
+    resource type", matching pre-existing behavior. Names aren't validated against ``targets:`` here — target
+    resolution happens later and unknown names are accepted elsewhere too (see target-name validation precedent).
+    """
+    raw_target = raw.get("target")
+    if raw_target is None:
+        return None
+    if not isinstance(raw_target, list) or not raw_target:
+        msg = f"{context}.target: must be a non-empty list of target names"
+        raise ConfigError(msg)
+    if any(not isinstance(t, str) or not t for t in raw_target):
+        msg = f"{context}.target: entries must be non-empty strings, got {raw_target!r}"
+        raise ConfigError(msg)
+    return tuple(raw_target)
+
+
 def _parse_fetch_entry(raw: dict[str, Any], context: str) -> DependencySource:
-    """Parse a fetch (copy-kind) dependency entry: ``url`` (+ optional path/ref)."""
+    """Parse a fetch (copy-kind) dependency entry: ``url`` (+ optional path/ref/target)."""
     raw_url = raw.get("url")
     if isinstance(raw_url, str):
         if not raw_url:
@@ -138,20 +160,22 @@ def _parse_fetch_entry(raw: dict[str, Any], context: str) -> DependencySource:
     if ref is not None:
         ref = str(ref)
 
-    known = {"url", "path", "ref"}
+    target_scope = _parse_target_scope(raw, context)
+
+    known = {"url", "path", "ref", "target"}
     extra = set(raw) - known
     if extra:
         msg = f"{context}: unknown fields {sorted(extra)}"
         raise ConfigError(msg)
 
-    return DependencySource(urls=urls, path=path, ref=ref)
+    return DependencySource(urls=urls, path=path, ref=ref, targets=target_scope)
 
 
 _VALID_STRATEGIES = ("replace", "append")
 
 
 def _parse_patch_entry(raw: dict[str, Any], context: str) -> Patch:
-    """Parse an edit-file entry: ``key``, ``value``, optional ``strategy``."""
+    """Parse an edit-file entry: ``key``, ``value``, optional ``strategy``/``target``."""
     key = raw.get("key")
     if not isinstance(key, str) or not key:
         msg = f"{context}: 'key' must be a non-empty string"
@@ -166,13 +190,15 @@ def _parse_patch_entry(raw: dict[str, Any], context: str) -> Patch:
         msg = f"{context}: 'strategy' must be one of {_VALID_STRATEGIES}, got {strategy!r}"
         raise ConfigError(msg)
 
-    known = {"key", "value", "strategy"}
+    target_scope = _parse_target_scope(raw, context)
+
+    known = {"key", "value", "strategy", "target"}
     extra = set(raw) - known
     if extra:
         msg = f"{context}: unknown fields {sorted(extra)}"
         raise ConfigError(msg)
 
-    return Patch(key=key, value=raw["value"], strategy=strategy)
+    return Patch(key=key, value=raw["value"], strategy=strategy, targets=target_scope)
 
 
 def _parse_dependency_entry(raw: Any, context: str) -> DependencyEntry:
