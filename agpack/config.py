@@ -359,8 +359,9 @@ def merge_configs(project: AgpackConfig, global_cfg: GlobalConfig) -> AgpackConf
     """Merge a global config into a project config.
 
     Global dependencies are appended after project dependencies. Fetch entries are deduplicated by
-    :attr:`DependencySource.identity`; patch entries are deduplicated by ``(key, value, strategy)`` content. Project
-    entries always win on conflict.
+    :attr:`DependencySource.identity`; patch entries are deduplicated by ``(key, value, strategy, targets)``
+    content, so a project patch and a global patch at the same key but disjoint ``target:`` scopes are treated as
+    distinct entries, not duplicates. Project entries always win on conflict.
 
     Returns a **new** :class:`AgpackConfig`; the inputs are not mutated.
     """
@@ -393,19 +394,20 @@ def _dedup_key(entry: DependencyEntry) -> Any:
     Fetch entries are deduped by url+path. Patch entries depend on
     strategy:
 
-    - ``replace``: deduped by ``key`` — two patches that both set the
-      same key are duplicates (project wins).
-    - ``append``: deduped by ``(key, value)`` — two appends at the
+    - ``replace``: deduped by ``(key, targets)`` — two patches that both set the same key are duplicates only if
+      they're scoped to the same targets. A project patch and a global patch at the same key but disjoint
+      ``target:`` scopes (the whole point of that feature) must both survive the merge.
+    - ``append``: deduped by ``(key, value, targets)`` — two appends at the
       same key with different values are *distinct* entries.
     """
     if isinstance(entry, DependencySource):
         return ("fetch", entry.identity)
     if entry.strategy == "replace":
-        return ("patch", "replace", entry.key)
+        return ("patch", "replace", entry.key, entry.targets)
     # ``default=str`` covers any oddballs that aren't natively JSON-encodable (datetimes, custom scalars from YAML).
     # The output is a deterministic string identity for dict-key use, not something we round-trip.
     value_repr = json.dumps(entry.value, sort_keys=True, default=str)
-    return ("patch", "append", entry.key, value_repr)
+    return ("patch", "append", entry.key, value_repr, entry.targets)
 
 
 # ---------------------------------------------------------------------------

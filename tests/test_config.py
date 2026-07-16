@@ -729,6 +729,23 @@ def test_merge_keeps_distinct_patches() -> None:
     assert len(merged.dependencies["mcp"]) == 2
 
 
+def test_merge_keeps_same_key_patches_with_disjoint_target_scopes() -> None:
+    """A project patch and a global patch at the same key but scoped to different targets are distinct entries.
+
+    This is the cross-config version of the same-key/disjoint-target pattern `target:` scoping exists for (see
+    `TestSyncEditResourceTargetScope` in test_deployer.py) — the merge dedup must not collapse them just because
+    the project one happens to win on identical-key conflicts.
+    """
+    project = _make_project_config(
+        mcp=[Patch(key="${bucket}.context7", value={"type": "stdio", "command": "npx"}, targets=("claude",))],
+    )
+    global_cfg = _make_global_config(
+        mcp=[Patch(key="${bucket}.context7", value={"type": "local", "command": ["npx"]}, targets=("opencode",))],
+    )
+    merged = merge_configs(project, global_cfg)
+    assert len(merged.dependencies["mcp"]) == 2
+
+
 def test_merge_does_not_mutate_inputs() -> None:
     project = _make_project_config(
         skills=[DependencySource(urls=["https://github.com/a/b"])],
