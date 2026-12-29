@@ -3,7 +3,7 @@ name = "agpack"
 dynamic = ["version"]
 description = "Fetch and deploy AI agent resources from git repos to local tool directories"
 readme = "README.md"
-license = "GPL-3.0-only"
+license = "MIT"
 authors = [
     { name = "Philipp Thumfart", email = "philipp@thumfart.eu" },
 ]
@@ -18,7 +18,7 @@ classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: GNU General Public License v3 (GPLv3)",
+    "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
